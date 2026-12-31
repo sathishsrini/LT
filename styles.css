@@ -1,0 +1,83 @@
+/* styles.css - Learning Tracker Dashboard */
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+body {
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Ordeca, Helvetica, Arial, sans-serif;
+  line-height: 1.6;
+  color: #333;
+  background: #f4f7f6;
+}
+
+#root {
+  max-width: 800px;
+  margin: 0 auto;
+  padding: 2rem 1rem;
+}
+
+header {
+  background: #2a5daa;
+  color: white;
+  padding: 1.25rem 2rem;
+  border-radius: 8px;
+  margin: 1.5rem 0 2rem;
+  font-size: 1.4rem;
+  text-align: center;
+}
+
+#dashboard-topic {
+  font-size: 1.8rem;
+  margin: 0.75rem 0;
+  text-transform: uppercase;
+}
+
+.dashboard { margin-bottom: 1.5rem; }
+
+#detail-section {
+  background: #fff;
+  border-left: 4px solid #2a5daa;
+  border-radius: 0 8px 8px 0;
+  padding: 1.25rem;
+  margin-bottom: 1.5rem;
+}
+
+#search, #status-filter {
+  margin: 0.75rem 0 0.25rem;
+  padding: 0.4rem;
+  border: 1px solid #ccc;
+  border-radius: 4px;
+  width: 250px;
+}
+
+input[type="text"] { margin-bottom: 0.6rem; }
+select { width: 100%; padding: 0.5rem; border-radius: 4px; font-size: 1rem; }
+
+#topic-entries ul { padding-left: 1.2rem; }
+
+#filter-btn {
+  width: 100%;
+  padding: 0.6rem;
+  background: #1a7f34;
+  color: white;
+  border: none;
+  border-radius: 4px;
+  margin-top: 0.5rem;
+  font-size: 0.9rem;
+  cursor: pointer;
+}
+
+#filter-btn:hover { background: #1540b9; }
+
+.card {
+  background: #fff;
+  padding: 1rem;
+  margin-bottom: 1rem;
+  border-radius: 6px;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+}
+.topic-list, #detail-section > div { }
+
+/* Responsive */
+@media (max-width: 540px) {
+  #root { padding: 1rem; }
+  #search, #status-filter { width: 100%; }
+}

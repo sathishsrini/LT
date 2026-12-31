@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Learning Tracker - Dashboard</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div id="root">
+    <header>
+      <h1>Learning Tracker</h1>
+    </header>
+    <main id="main">
+      <section class="dashboard" id="dashboard-section">
+        <h2 id="dashboard-topic" class="active">–</h2>
+        <p id="dashboard-dates">–</p>
+      </section>
+      <section class="topic-list" id="list-section">
+        <h2>Learning Topics</h2>
+        <input id="search" type="text" placeholder="Search titles…">
+        <select id="status-filter">
+          <option value="all">All</option>
+          <option value="completed">Completed</option>
+          <option value="in-progress">In Progress</option>
+          <option value="parked">Parked</option>
+        </select>
+        <button id="filterBtn">Apply</button>
+        <ul id="topic-entries"></ul>
+      </section>
+      <section id="detail-section" style="display:none;">
+        <h2>Topic View: <strong id="target-detail-id"></strong></h2>
+        <div id="detail-body"></div>
+      </section>
+    </main>
+  </div>
+  <script type="module" src="data.js"></script>
+</body>
+</html>

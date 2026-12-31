@@ -1,0 +1,10 @@
+# Git
+.git/
+
+# Editor swap-file cache
+.vscode/
+.idea/
+
+# OS & temp
+.DS_Store
+Thumbs.db
