@@ -1,32 +1,48 @@
-// app.js - Lightweight UI for Learning Tracker (no external libs)
-// Load data from ./data.js via global window.LEARNING_DATA
-
+// app.js - Learning Tracker UI (no external libs)
+// Load data from ./data.js via window.LEARNING_DATA (keep data.js schema unchanged)
 document.addEventListener('DOMContentLoaded', function () {
-  if (window.LEARNING_DATA && Array.isArray(window.LEARNING_DATA.topics)) {
-    renderTopics();
+  try {
+    const savedTheme = localStorage.getItem('learning-theme');
+    document.documentElement.setAttribute('data-theme', savedTheme || 'light');
+    localStorage.setItem('learning-theme', 'light');
+  } catch (e) {
+    document.documentElement.setAttribute('data-theme', 'light');
   }
 });
 
+(function initTopics() {
+  try {
+    const map = window.LEARNING_DATA && window.LEARNING_DATA.topics ? window.LEARNING_DATA.topics : [];
+    if (Array.isArray(map) && map.length) {
+      renderTopics();
+    } else {
+      const li = document.getElementById('topic-cards');
+      li.innerHTML = '<li>No topics loaded yet.</li>';
+    }
+  } catch (e) {
+    const ci = document.getElementById('topic-cards');
+    ci.innerHTML = '<li>No topics loaded yet.</li>';
+  }
+})(());
 function renderTopics() {
-  const container = document.getElementById('topic-entries');
-  if (!window.LEARNING_DATA || !window.LEARNING_DATA.topics) {
+  const container = document.getElementById('topic-cards');
+  const topics = window.LEARNING_DATA?.topics ?? [];
+  if (!container || !topics || !Array.isArray(topics)) {
     container.textContent = '<li>No topics loaded yet.</li>';
     return;
   }
-  const topics = window.LEARNING_DATA.topics;
-  const searchVal = document.getElementById('search').value.toLowerCase();
+  const searchVal = document.getElementById('search-input').value.toLowerCase();
   const statusVal = document.getElementById('status-filter').value.toLowerCase() || 'all';
-  container.innerHTML = '';
+  container.innerHTML = '' ;
   topics.forEach(topic => {
     const option = document.createElement('option');
     option.value = topic.id;
     option.textContent = ` ${topic.id} – ${topic.title} (${topic.category} or '${topic.category}') [${topic.status}]`;
     container.appendChild(option);
   });
-  // Search within topic IDs is optional; simple ID search here.
-  // If you want full text search, use topic.id matches.
+  document.getElementById('search-input').addEventListener('input', renderTopics);
+  document.getElementById('status-filter').addEventListener('change', renderTopics);
+  document.getElementById('filter-btn').addEventListener('click', renderTopics);
 }
-
-document.getElementById('search').addEventListener('input', renderTopics);
-document.getElementById('status-filter').addEventListener('change', renderTopics);
-document.getElementById('filterBtn').addEventListener('click', renderTopics);
+document.getElementById('filter-btn').addEventListener('click', renderTopics);
+document.getElementById('search-input').addEventListener('input', renderTopics);

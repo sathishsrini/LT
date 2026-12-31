@@ -1,38 +1,37 @@
 <!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8">
-  <title>Learning Tracker - Dashboard</title>
-  <link rel="stylesheet" href="styles.css">
-</head>
-<body>
-  <div id="root">
-    <header>
-      <h1>Learning Tracker</h1>
-    </header>
-    <main id="main">
-      <section class="dashboard" id="dashboard-section">
-        <h2 id="dashboard-topic" class="active">–</h2>
-        <p id="dashboard-dates">–</p>
-      </section>
-      <section class="topic-list" id="list-section">
-        <h2>Learning Topics</h2>
-        <input id="search" type="text" placeholder="Search titles…">
-        <select id="status-filter">
-          <option value="all">All</option>
-          <option value="completed">Completed</option>
-          <option value="in-progress">In Progress</option>
-          <option value="parked">Parked</option>
-        </select>
-        <button id="filterBtn">Apply</button>
-        <ul id="topic-entries"></ul>
-      </section>
-      <section id="detail-section" style="display:none;">
-        <h2>Topic View: <strong id="target-detail-id"></strong></h2>
-        <div id="detail-body"></div>
+<html lang="en" data-theme="light">
+  <head>
+    <meta charset="UTF-8">
+    <title>Learning Tracker</title>
+    <link rel="stylesheet" href="styles.css">
+  </head>
+  <body class="light-theme" data-theme="light" id="root" tabindex="0">
+    <a id="sidebar-toggle" class="sidebar-btn">&#9680;</a>
+
+    <header class="topbar">
+      <div class="logo">Learning<span class="logo-accent">.</span></div>
+      <nav id="sidebar-links" class="topnav" aria-label="Navigation"><ul>
+        <li><a href="#" class="cat">Learn</a></li>
+        <li><a href="#" class="cat">Research</a></li>
+        <li><a href="#" class="cat">Practice</a></li>
+        <li><a href="#" class="cat">History</a></li>
+      </ul>
+    </nav>
+
+    <div class="theme-wrapper">
+      <button id="theme-toggle">Toggle Dark</button>
+    </div>
+
+    <main id="content" tabindex="0" aria-labelledby="top-head">
+      <section class="card-dashboard">
+        <header class="card-header"><h2 id="last-topic" class="card-tag"></h2></header>
+        <div class="badge-card" id="due-badge" aria-label="Due for revision">
+          Due for revision <span class="text-label"><span id="due-title"></span></span>
+        </div>
+        <div id="parked-card" class="badge-card" role="presentation">Parked for tomorrow <span class="text-label"><span id="next-stop"></span></span></div>
+        <section id="category-stats" class="card stat-section">Category progress</section>
+        <section id="topic-cards" class="card section card"><h2>Topics</h2><input id="search-input" type="text" placeholder="Search titles…" title="Instant search"></section>
       </section>
     </main>
-  </div>
-  <script type="module" src="data.js"></script>
-</body>
+  </body>
 </html>

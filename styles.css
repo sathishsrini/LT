@@ -1,83 +1,242 @@
-/* styles.css - Learning Tracker Dashboard */
-* { margin: 0; padding: 0; box-sizing: border-box; }
+/* ---------- CSS custom properties (light theme) ---------- */
+:root {
+  --color-bg: #f9fafb;
+  --color-surface: #ffffff;
+  --color-text: #11111b;
+  --color-accent: #5b21b6;
+  --border-radius: 12px;
+  --shadow: 0 2px 8px rgba(0,0,0,.08);
+  --font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+}
 
+[data-theme="dark"] {
+  --color-bg: #121212;
+  --color-surface: #1e1e1e;
+  --color-text: #e0e0e0;
+  --color-accent: #8b5ce7;
+}
+
+/* Respect the user's reduced-motion preference */
 body {
-  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Ordeca, Helvetica, Arial, sans-serif;
+  margin: 0;
+  font-family: var(--font-family);
+  background: var(--color-bg);
+  color: var(--color-text);
   line-height: 1.6;
-  color: #333;
-  background: #f4f7f6;
+  -webkit-prefers-reduced-motion: reduce !important;
 }
 
-#root {
-  max-width: 800px;
-  margin: 0 auto;
-  padding: 2rem 1rem;
+html,body { box-sizing: border-box; margin: 0; padding: 0; }
+
+a { text-decoration: none; }
+
+button { cursor: pointer; }
+input, select { font-size: 0.95rem; }
+
+.theme-toggable {
+  margin: 0 .5rem;
+  display: flex;
 }
 
-header {
-  background: #2a5daa;
-  color: white;
-  padding: 1.25rem 2rem;
-  border-radius: 8px;
-  margin: 1.5rem 0 2rem;
-  font-size: 1.4rem;
-  text-align: center;
-}
-
-#dashboard-topic {
-  font-size: 1.8rem;
-  margin: 0.75rem 0;
-  text-transform: uppercase;
-}
-
-.dashboard { margin-bottom: 1.5rem; }
-
-#detail-section {
-  background: #fff;
-  border-left: 4px solid #2a5daa;
-  border-radius: 0 8px 8px 0;
-  padding: 1.25rem;
-  margin-bottom: 1.5rem;
-}
-
-#search, #status-filter {
-  margin: 0.75rem 0 0.25rem;
-  padding: 0.4rem;
-  border: 1px solid #ccc;
-  border-radius: 4px;
-  width: 250px;
-}
-
-input[type="text"] { margin-bottom: 0.6rem; }
-select { width: 100%; padding: 0.5rem; border-radius: 4px; font-size: 1rem; }
-
-#topic-entries ul { padding-left: 1.2rem; }
-
-#filter-btn {
-  width: 100%;
-  padding: 0.6rem;
-  background: #1a7f34;
-  color: white;
-  border: none;
-  border-radius: 4px;
-  margin-top: 0.5rem;
-  font-size: 0.9rem;
+#theme-toggle {
   cursor: pointer;
+  padding:.4rem .6rem;
 }
 
-#filter-btn:hover { background: #1540b9; }
-
-.card {
-  background: #fff;
+#sidebar {
+  width: 250px;
+  background: var(--color-surface);
+  color: var(--color-text);
+  border-left: 1px solid var(--border-radius);
   padding: 1rem;
-  margin-bottom: 1rem;
-  border-radius: 6px;
-  box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+  display: flex;
+  flex-direction: column;
+  overlap: hidden;
+  height: 100vh;
+  transition: width 0.4s var(--opacity .2);
 }
-.topic-list, #detail-section > div { }
+
+#sidebar.hidden {
+  display: none !important;
+}
+
+@media (max-width: 800px) {
+  #sidebar {
+    position: sticky;
+    top: 0;
+    right: 0;
+    height: 100vh;
+    width: 180px;
+    margin-left: 0;
+    box-shadow: 4px 0 6px rgba(0,0,0,.4);
+  }
+}
+
+/* ----- Top Bar ----- */
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 1rem;
+}
+
+.logo {
+  font-size: 1.5rem;
+  color: var(--color-accent);
+  font-weight: 700;
+  margin: 0;
+}
+
+.topnav ul {
+  list-style: none;
+  margin:.2rem 0 .5rem;
+}
+
+.nav a {
+  margin:.75rem;
+  color: var(--color-text);
+}
+
+/* Theme button toggle */
+#theme-wrapper {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: .5rem;
+}
+
+.heavy, .light {
+  &:not(+hidden):hover{
+    outline: 3px solid #ffc300;
+  }
+}
+
+/* Cards base */
+.card {
+  background: var(--color-surface);
+  border: 1px solid var(--border-radius);
+  border-radius: var(--border-radius);
+  padding: 1.25rem;
+  box-shadow: var(--shadow);
+  margin-bottom: 1rem;
+  transition: box-shadow .2s, margin-left 0.1s ease;
+}
+
+.card:hover {
+  margin-left: 3px;
+  box-shadow: 0 4px 14px rgba(0,0,0,.12);
+}
+
+.card-header {
+  margin-bottom: 1rem;
+}
+
+.card-tag {
+  font-weight: 700;
+  font-size: 0.9rem;
+  color: var(--color-accent);
+  margin-bottom: .5rem;
+}
+
+.card-float {
+  display: flex;
+  align-items: center;
+  list-style: none;
+  font-size: .85rem;
+}
+
+.badge-card {
+  text-align: center;
+  background: #eef2ff;
+  color: #6b7280;
+  font-size: .8rem;
+  margin-left: .7rem;
+}
+
+.badge-due, .badge-parked {
+  background: var(--color-surface);
+  color: var(--color-text);
+}
+
+#search-input,
+#status-filter {
+  padding:.6rem;
+}
+
+.option {
+  cursor: pointer;
+  display: inline-block;
+  padding:.2rem .3rem;
+  margin:.5rem 0;
+  background: var(--color-bg);
+  color: var(--color-text);
+  border: 1px solid var(--border-radius);
+}
+
+.flex .option { }
+
+/* ----- Dashboard Sections ----- */
+#category-stats {
+  background: var(--color-surface);
+  border: 1px solid var(--border-radius);
+  padding: 1rem;
+  border-left: 3px solid var(--color-accent);
+  font-size: .9rem;
+  display: flex;
+  align-items: center;
+  gap: .75rem;
+}
+
+#topic-cards {
+  background: var(--color-surface);
+  border: 1px solid var(--border-radius);
+  padding: 1rem;
+  border-left: var(--border-radius);
+  margin-top: 1rem;
+  position: relative;
+}
+
+.topic {
+  margin-bottom: .5rem;
+  padding-left: 1rem;
+}
+
+/* Activity heatmap placeholder - simple inline SVG bars for one week */
+.inactivity {
+  font-style: italic;
+  color: #6b7280;
+}
 
 /* Responsive */
-@media (max-width: 540px) {
-  #root { padding: 1rem; }
-  #search, #status-filter { width: 100%; }
+@media (max-width: 800px) {
+  #content { padding-left: 1rem; }
+  #theme-wrapper, .sidebar, .cards, #topic-list, #due-badge {
+    display: flex;
+    flex-wrap: wrap;
+  }
+}
+
+@media (max-width: 480px) {
+  body { padding: 1rem; }
+}
+
+/* Keyboard shortcut "/" opens instant search */
+document.addEventListener('keydown', function (e) {
+  if (e.key === '/') {
+    document.getElementById('search-input').focus();
+    e.preventDefault();
+  }
+}
+
+/* Focus visible for keyboard accessibility */
+a, button, input, select {
+  outline: 2px solid #5b21b6;
+  border: 1px solid var(--border-radius);
+}
+
+/* No horizontal scroll at 360px width */
+@media (max-width: 1200px) {
+  .sidebar {
+    width: 200px; /* ensure no horizontal scroll issues */
+  }
 }
