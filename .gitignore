@@ -8,3 +8,13 @@
 # OS & temp
 .DS_Store
 Thumbs.db
+
+# Next.js
+.next/
+out/
+node_modules/
+
+# Secrets
+.env
+.env.local
+.env*.local
