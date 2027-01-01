@@ -1,10 +1,19 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Button, Icon } from './ui.jsx';
+import { AnimatePresence, motion, MotionConfig, useReducedMotion } from 'framer-motion';
+import {
+  BookOpen, Check, ChevronLeft, ChevronRight, ClipboardCheck, Clock, CloudOff, Download,
+  FolderKanban, LayoutDashboard, Loader2, Menu, Moon, PanelLeftClose, PanelLeftOpen,
+  Search, Sun, Upload, X,
+} from 'lucide-react';
 import { PopupProvider, usePopup } from './Popup.jsx';
 import FormDialog from './FormDialog.jsx';
 import { Dashboard, DailyLog, Resources, Tests, TopicDetail, Topics } from './pages.jsx';
+import { Button } from './ui/button.jsx';
+import { Skeleton } from './ui/skeleton.jsx';
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from './ui/tooltip.jsx';
+import { cn } from '@/lib/utils.js';
 import {
   CONF, NAV, newId, normalize, RES_TYPES, STATUS, TEST_TYPES, today, topicOptions,
 } from '@/lib/data.js';
@@ -12,17 +21,42 @@ import {
 const NAV_LABELS = { dashboard: 'Dashboard', resources: 'Resource Hub', log: 'Daily Log', topics: 'Topics', tests: 'Tests & Revision' };
 const MOBILE_LABELS = { dashboard: 'Dash', resources: 'Resources', log: 'Log', topics: 'Topics', tests: 'Tests' };
 const COLLECTION_LABELS = { resources: 'resource', logs: 'log', tasks: 'task', tests: 'test' };
+const NAV_ICONS = { dashboard: LayoutDashboard, resources: BookOpen, log: Clock, topics: FolderKanban, tests: ClipboardCheck };
 
-function Tracker({ initialData }) {
+export default function Tracker({ initialData }) {
   return (
-    <PopupProvider>
-      <Workspace initialData={initialData} />
-    </PopupProvider>
+    <MotionConfig reducedMotion="user">
+      <TooltipProvider delayDuration={200}>
+        <PopupProvider>
+          <Workspace initialData={initialData} />
+        </PopupProvider>
+      </TooltipProvider>
+    </MotionConfig>
+  );
+}
+
+function WorkspaceSkeleton() {
+  return (
+    <div className="space-y-6 animate-pulse" aria-label="Loading workspace" role="status">
+      <div className="space-y-2">
+        <Skeleton className="h-7 w-48" />
+        <Skeleton className="h-4 w-72" />
+      </div>
+      <Skeleton className="h-28 w-full rounded-xl" />
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        {Array.from({ length: 4 }, (_, i) => <Skeleton key={i} className="h-32 rounded-xl" />)}
+      </div>
+      <div className="grid gap-4 lg:grid-cols-5">
+        <Skeleton className="h-56 rounded-xl lg:col-span-3" />
+        <Skeleton className="h-56 rounded-xl lg:col-span-2" />
+      </div>
+    </div>
   );
 }
 
 function Workspace({ initialData }) {
   const popup = usePopup();
+  const reduced = useReducedMotion();
   const [data, setData] = useState(initialData);
   const dataRef = useRef(initialData);
   const [page, setPage] = useState('dashboard');
@@ -31,17 +65,38 @@ function Workspace({ initialData }) {
   const [form, setForm] = useState(null);
   const [saveState, setSaveState] = useState('idle');
   const [dbOnline, setDbOnline] = useState(true);
+  const [hydrated, setHydrated] = useState(false);
+  const [collapsed, setCollapsed] = useState(false);
+  const [mobileOpen, setMobileOpen] = useState(false);
+  const [theme, setTheme] = useState('dark');
+  const [quickSearch, setQuickSearch] = useState('');
   const [sideDate] = useState(() => new Date().toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' }));
+
+  useEffect(() => {
+    try {
+      setCollapsed(localStorage.getItem('lt-sidebar') === '1');
+      const t = localStorage.getItem('lt-theme');
+      if (t === 'light' || t === 'dark') setTheme(t);
+    } catch (e) {}
+  }, []);
 
   useEffect(() => {
     let active = true;
     fetch('/api/data').then(async (res) => {
       const json = await res.json();
       if (!res.ok) throw new Error(json.error || 'Database unavailable');
-      if (active) { setData(normalize(json.data)); dataRef.current = normalize(json.data); setDbOnline(true); }
+      if (active) {
+        const next = normalize(json.data);
+        setData(next);
+        dataRef.current = next;
+        setDbOnline(true);
+      }
     }).catch((err) => {
-      if (active) { setDbOnline(false); popup.toast(`Database unavailable — using local data (${err.message})`); }
-    });
+      if (active) {
+        setDbOnline(false);
+        popup.toast(`Database unavailable — using local data (${err.message})`, 'error');
+      }
+    }).finally(() => { if (active) setHydrated(true); });
     return () => { active = false; };
   }, [popup.toast]);
 
@@ -66,11 +121,16 @@ function Workspace({ initialData }) {
       .catch((err) => {
         setSaveState('error');
         setDbOnline(false);
-        popup.toast(`Save failed: ${err.message}`);
+        popup.toast(`Save failed: ${err.message}`, 'error');
       });
   }, [popup.toast]);
 
-  const go = useCallback((p, id = null) => { setPage(NAV.includes(p) ? p : 'dashboard'); setTopicId(id || null); window.scrollTo(0, 0); }, []);
+  const go = useCallback((p, id = null) => {
+    setPage(NAV.includes(p) ? p : 'dashboard');
+    setTopicId(id || null);
+    setMobileOpen(false);
+    window.scrollTo(0, 0);
+  }, []);
   const byId = useCallback((id) => dataRef.current.topics.find((t) => t.id === id) || null, []);
   const requireTopic = useCallback(() => {
     if (dataRef.current.topics.length) return true;
@@ -193,7 +253,9 @@ function Workspace({ initialData }) {
     tests: data.topics.reduce((n, t) => n + t.tests.length, 0),
   };
   const activeTopic = topicId ? data.topics.find((t) => t.id === topicId) : null;
-  const dirtyText = saveState === 'saving' ? 'Saving…' : saveState === 'error' ? 'Unsaved changes' : !dbOnline ? 'Local data only' : '';
+  const dirtyText = saveState === 'saving' ? 'Saving…' : saveState === 'error' ? 'Unsaved changes' : !dbOnline ? 'Local data only' : 'All changes saved';
+  const saveVariant = saveState === 'error' || !dbOnline ? 'warning' : saveState === 'saving' ? 'info' : 'success';
+  const currentTitle = page === 'topics' && activeTopic ? activeTopic.title : NAV_LABELS[page];
 
   const downloadData = () => {
     const text = `window.LEARNING_DATA = ${JSON.stringify(data, null, 2)};\n`;
@@ -206,62 +268,218 @@ function Workspace({ initialData }) {
   };
   const toggleTheme = () => {
     const root = document.documentElement;
-    root.setAttribute('data-theme', root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark');
-    try { localStorage.setItem('lt-theme', root.getAttribute('data-theme')); } catch (e) {}
+    const next = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+    root.setAttribute('data-theme', next);
+    setTheme(next);
+    try { localStorage.setItem('lt-theme', next); } catch (e) {}
+  };
+  const toggleCollapsed = () => setCollapsed((c) => {
+    const next = !c;
+    try { localStorage.setItem('lt-sidebar', next ? '1' : '0'); } catch (e) {}
+    return next;
+  });
+  const submitQuickSearch = (e) => {
+    e.preventDefault();
+    const q = quickSearch.trim();
+    if (!q) return;
+    setFilters((p) => ({ ...p, topicQ: q, resQ: q }));
+    go('topics');
   };
 
-  return (
-    <>
-      <div className="mobile-bar">
-        <div className="mobile-brand"><span className="brand-mark" style={{ width: 26, height: 26, fontSize: '.78rem' }}>LT</span><span>Learning Tracker</span></div>
-        <div className="btn-row">
-          <span id="dirty-mobile" className="dirty" aria-live="polite">{dirtyText}</span>
-          <Button label="" sm cls="icon-only" icon="theme" onClick={toggleTheme} aria-label="Toggle theme" id="theme-mobile" />
-          <Button label="Download data.js" sm cls="primary" onClick={downloadData} id="download-mobile" />
-        </div>
+  const navButton = (p, compact = false) => {
+    const Icon = NAV_ICONS[p];
+    const count = counts[p] != null || p === 'topics' ? counts[p] ?? data.topics.length : null;
+    return (
+      <Tooltip key={p}>
+        <TooltipTrigger asChild>
+          <button
+            type="button"
+            data-page={p}
+            aria-current={page === p ? 'page' : undefined}
+            aria-label={NAV_LABELS[p]}
+            onClick={() => go(p)}
+            className={cn(
+              'group flex w-full items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-all duration-150 cursor-pointer',
+              collapsed && !compact && 'justify-center px-0',
+              page === p ? 'bg-primary/12 text-primary' : 'text-muted-foreground hover:bg-accent hover:text-foreground',
+            )}
+          >
+            <Icon className="h-[18px] w-[18px] shrink-0" />
+            {(!collapsed || compact) ? <span className="truncate">{NAV_LABELS[p]}</span> : null}
+            {(!collapsed || compact) && count != null ? (
+              <span className={cn('ml-auto rounded-md px-1.5 py-0.5 text-[11px] font-semibold tabular-nums', page === p ? 'bg-primary/15 text-primary' : 'bg-secondary text-muted-foreground')}>
+                {hydrated ? count : <Skeleton className="h-3 w-4" />}
+              </span>
+            ) : null}
+          </button>
+        </TooltipTrigger>
+        {collapsed && !compact ? <TooltipContent side="right">{NAV_LABELS[p]}</TooltipContent> : null}
+      </Tooltip>
+    );
+  };
+
+  const sidebarContent = (
+    <div className="flex h-full flex-col gap-5">
+      <div className={cn('flex items-center gap-2.5 px-2 pt-1', collapsed && 'justify-center px-0')}>
+        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-primary text-sm font-bold text-primary-foreground shadow-sm">LT</div>
+        {!collapsed ? (
+          <div className="min-w-0">
+            <p className="truncate text-sm font-semibold tracking-tight">Learning Tracker</p>
+            <p className="truncate text-[11px] text-muted-foreground" id="side-date">{sideDate}</p>
+          </div>
+        ) : null}
       </div>
-      <div className="app">
-        <aside className="sidebar">
-          <div className="brand">
-            <span className="brand-mark">LT</span>
-            <div><div className="brand-name">Learning Tracker</div><div className="brand-date" id="side-date">{sideDate}</div></div>
+      <nav id="side-nav" aria-label="Main navigation" className="flex flex-col gap-1">
+        {!collapsed ? <p className="px-3 pb-1 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Workspace</p> : null}
+        {NAV.map((p) => navButton(p))}
+      </nav>
+      <div className="mt-auto space-y-2 border-t border-border pt-4">
+        <div id="dirty-side" aria-live="polite" className={cn('flex items-center gap-1.5 px-2 text-[11px] font-medium', saveState === 'error' || !dbOnline ? 'text-warning' : 'text-muted-foreground')}>
+          {saveState === 'saving' ? <Loader2 className="h-3 w-3 animate-spin" /> : saveState === 'error' || !dbOnline ? <CloudOff className="h-3 w-3" /> : <Check className="h-3 w-3 text-success" />}
+          {!collapsed ? <span>{dirtyText}</span> : null}
+        </div>
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <Button variant="ghost" size={collapsed ? 'icon' : 'default'} onClick={toggleTheme} aria-label="Toggle theme" id="theme-side" className={cn('w-full', collapsed ? 'justify-center' : 'justify-start')}>
+              {theme === 'dark' ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
+              {!collapsed ? <span>Toggle theme</span> : null}
+            </Button>
+          </TooltipTrigger>
+          {collapsed ? <TooltipContent side="right">Toggle theme</TooltipContent> : null}
+        </Tooltip>
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <Button size={collapsed ? 'icon' : 'default'} onClick={downloadData} aria-label="Download data.js" id="download-side" className={cn('w-full', collapsed ? 'justify-center' : 'justify-start')}>
+              <Download className="h-4 w-4" />
+              {!collapsed ? <span>Download data.js</span> : null}
+            </Button>
+          </TooltipTrigger>
+          {collapsed ? <TooltipContent side="right">Download data.js</TooltipContent> : null}
+        </Tooltip>
+        {!collapsed ? (
+          <Button variant="ghost" size="sm" onClick={toggleCollapsed} className="w-full justify-start text-muted-foreground">
+            <PanelLeftClose className="h-4 w-4" /> Collapse sidebar
+          </Button>
+        ) : (
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <Button variant="ghost" size="icon" onClick={toggleCollapsed} aria-label="Expand sidebar" className="w-full justify-center">
+                <PanelLeftOpen className="h-4 w-4" />
+              </Button>
+            </TooltipTrigger>
+            <TooltipContent side="right">Expand sidebar</TooltipContent>
+          </Tooltip>
+        )}
+      </div>
+    </div>
+  );
+
+  const view = !hydrated ? <WorkspaceSkeleton /> : (
+    <AnimatePresence mode="wait" initial={false}>
+      <motion.div
+        key={page === 'topics' && activeTopic ? `topic-${activeTopic.id}` : page}
+        initial={reduced ? false : { opacity: 0, y: 8 }}
+        animate={{ opacity: 1, y: 0 }}
+        exit={reduced ? undefined : { opacity: 0, y: -6 }}
+        transition={{ duration: 0.18, ease: 'easeOut' }}
+      >
+        {page === 'dashboard' ? <Dashboard data={data} actions={actions} /> : null}
+        {page === 'resources' ? <Resources data={data} actions={actions} filters={filters} setFilters={setFilters} /> : null}
+        {page === 'log' ? <DailyLog data={data} actions={actions} /> : null}
+        {page === 'tests' ? <Tests data={data} actions={actions} /> : null}
+        {page === 'topics' ? (activeTopic ? <TopicDetail topic={activeTopic} actions={actions} /> : <Topics data={data} actions={actions} filters={filters} setFilters={setFilters} />) : null}
+      </motion.div>
+    </AnimatePresence>
+  );
+
+  return (
+    <div className="flex min-h-screen bg-background text-foreground">
+      <motion.aside
+        initial={false}
+        animate={{ width: collapsed ? 72 : 248 }}
+        transition={reduced ? { duration: 0 } : { duration: 0.2, ease: 'easeInOut' }}
+        className="sticky top-0 hidden h-screen shrink-0 border-r border-border bg-card/60 px-3 py-4 backdrop-blur-sm lg:block"
+      >
+        {sidebarContent}
+      </motion.aside>
+
+      <AnimatePresence>
+        {mobileOpen ? (
+          <>
+            <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
+              onClick={() => setMobileOpen(false)} className="fixed inset-0 z-40 bg-black/50 lg:hidden" />
+            <motion.aside initial={reduced ? false : { x: -280 }} animate={{ x: 0 }} exit={reduced ? undefined : { x: -280 }}
+              transition={{ duration: 0.2 }} className="fixed inset-y-0 left-0 z-50 w-[264px] border-r border-border bg-card p-4 shadow-lg lg:hidden">
+              <button type="button" onClick={() => setMobileOpen(false)} aria-label="Close menu" className="absolute right-3 top-4 rounded-md p-1 text-muted-foreground hover:bg-accent cursor-pointer">
+                <X className="h-4 w-4" />
+              </button>
+              <div className="[&>div:first-child]:pr-8">{sidebarContent}</div>
+            </motion.aside>
+          </>
+        ) : null}
+      </AnimatePresence>
+
+      <div className="flex min-w-0 flex-1 flex-col">
+        <header className="sticky top-0 z-30 flex h-14 items-center justify-between gap-3 border-b border-border bg-background/85 px-4 backdrop-blur-md sm:px-6">
+          <div className="flex min-w-0 items-center gap-3">
+            <Button variant="ghost" size="icon-sm" onClick={() => setMobileOpen(true)} aria-label="Open menu" className="lg:hidden">
+              <Menu className="h-5 w-5" />
+            </Button>
+            <div className="flex min-w-0 items-center gap-1.5 text-sm">
+              <span className="hidden text-muted-foreground sm:inline">Workspace</span>
+              <ChevronRight className="hidden h-3.5 w-3.5 text-muted-foreground/60 sm:inline" />
+              <span className="truncate font-semibold">{currentTitle}</span>
+            </div>
           </div>
-          <div>
-            <div className="eyebrow nav-label">Workspace</div>
-            <nav className="nav" id="side-nav" aria-label="Main navigation">
-              {NAV.map((p) => (
-                <button type="button" key={p} data-page={p} aria-current={page === p ? 'page' : undefined} onClick={() => go(p)}>
-                  <Icon name={p} size={18} /><span>{NAV_LABELS[p]}</span>
-                  {counts[p] != null || p === 'topics' ? <span className="nav-count">{counts[p] ?? data.topics.length}</span> : null}
-                </button>
-              ))}
-            </nav>
+          <div className="flex items-center gap-2">
+            <form onSubmit={submitQuickSearch} className="relative hidden md:block">
+              <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
+              <input type="search" value={quickSearch} onChange={(e) => setQuickSearch(e.target.value)}
+                placeholder="Quick search topics…" aria-label="Quick search topics"
+                className="h-8 w-52 rounded-lg border border-input bg-card pl-8 pr-3 text-xs shadow-xs outline-none transition-all focus:w-64 focus:ring-2 focus:ring-ring/40" />
+            </form>
+            <div id="dirty-mobile" aria-live="polite" className={cn('hidden items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-medium sm:inline-flex', saveState === 'error' || !dbOnline ? 'border-warning/30 bg-warning-soft text-warning' : 'border-border bg-card text-muted-foreground')}>
+              {saveState === 'saving' ? <Loader2 className="h-3 w-3 animate-spin" /> : saveState === 'error' || !dbOnline ? <CloudOff className="h-3 w-3" /> : <Check className="h-3 w-3 text-success" />}
+              <span>{dirtyText}</span>
+            </div>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <Button variant="ghost" size="icon-sm" onClick={toggleTheme} aria-label="Toggle theme" id="theme-mobile">
+                  {theme === 'dark' ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
+                </Button>
+              </TooltipTrigger>
+              <TooltipContent>Toggle theme</TooltipContent>
+            </Tooltip>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <Button size="sm" onClick={downloadData} aria-label="Download data.js" id="download-mobile">
+                  <Download className="h-3.5 w-3.5" /><span className="hidden sm:inline">Export</span>
+                </Button>
+              </TooltipTrigger>
+              <TooltipContent>Download data.js</TooltipContent>
+            </Tooltip>
           </div>
-          <div className="side-foot">
-            <span id="dirty-side" className="dirty" aria-live="polite">{dirtyText}</span>
-            <Button label="Toggle theme" sm icon="theme" onClick={toggleTheme} id="theme-side" />
-            <Button label="Download data.js" sm cls="primary" icon="download" onClick={downloadData} id="download-side" />
-          </div>
-        </aside>
-        <main>
-          {page === 'dashboard' ? <Dashboard data={data} actions={actions} /> : null}
-          {page === 'resources' ? <Resources data={data} actions={actions} filters={filters} setFilters={setFilters} /> : null}
-          {page === 'log' ? <DailyLog data={data} actions={actions} /> : null}
-          {page === 'tests' ? <Tests data={data} actions={actions} /> : null}
-          {page === 'topics' ? (activeTopic ? <TopicDetail topic={activeTopic} actions={actions} /> : <Topics data={data} actions={actions} filters={filters} setFilters={setFilters} />) : null}
+        </header>
+
+        <main className="mx-auto w-full max-w-[1280px] flex-1 px-4 py-6 pb-24 sm:px-6 sm:py-8 lg:pb-10">
+          {view}
         </main>
       </div>
-      <nav className="bottom-nav" id="bottom-nav" aria-label="Main navigation">
-        {NAV.map((p) => (
-          <button type="button" key={p} data-page={p} aria-current={page === p ? 'page' : undefined} onClick={() => go(p)}>
-            <Icon name={p} size={18} /><span>{MOBILE_LABELS[p]}</span>
-          </button>
-        ))}
+
+      <nav id="bottom-nav" aria-label="Main navigation" className="fixed inset-x-0 bottom-0 z-30 flex border-t border-border bg-card/95 px-1 pb-[env(safe-area-inset-bottom)] backdrop-blur-md lg:hidden">
+        {NAV.map((p) => {
+          const Icon = NAV_ICONS[p];
+          return (
+            <button key={p} type="button" data-page={p} aria-label={NAV_LABELS[p]} aria-current={page === p ? 'page' : undefined}
+              onClick={() => go(p)}
+              className={cn('flex flex-1 flex-col items-center gap-0.5 py-2 text-[10px] font-medium transition-colors cursor-pointer', page === p ? 'text-primary' : 'text-muted-foreground')}>
+              <Icon className="h-[18px] w-[18px]" /><span>{MOBILE_LABELS[p]}</span>
+            </button>
+          );
+        })}
       </nav>
       <FormDialog config={form} onSave={(v) => { form.onSave(v); closeForm(); }}
         onDelete={form?.onDelete ? () => form.onDelete() : null} onClose={closeForm} />
-    </>
+    </div>
   );
 }
-
-export default Tracker;

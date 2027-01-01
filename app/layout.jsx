@@ -1,3 +1,4 @@
+import { GeistSans } from 'geist/font/sans';
 import './globals.css';
 
 export const metadata = {
@@ -9,11 +10,11 @@ const themeScript = `try{var t=localStorage.getItem('lt-theme');if(t==='dark'||t
 
 export default function RootLayout({ children }) {
   return (
-    <html lang="en" data-theme="dark" suppressHydrationWarning>
+    <html lang="en" data-theme="dark" className={GeistSans.variable} suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
       </head>
-      <body>{children}</body>
+      <body className="font-sans antialiased">{children}</body>
     </html>
   );
 }
