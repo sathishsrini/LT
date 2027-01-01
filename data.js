@@ -1,90 +1,62 @@
-// data.js - Holds learning topics in window.LEARNING_DATA
-window.LEARNING_DATA = {
-  topics: [
-    {
-      id: "sample-1",
-      title: "SAMPLE: HTML basics",
-      category: "web",
-      status: "in-progress",
-      dateStarted: "2026-01-01",
-      lastUpdated: "2026-01-02",
-      summary: "Learn the structure and tags of basic HTML to create simple web pages.",
-      keyPoints: [
-        "Get familiar with the <html>, <head>, and <body> elements.",
-        "Understand tags and where content goes."
-      ],
-      research: [
+(() => {
+    window.LEARNING_DATA = {
+      title: "My Learning Tracker",
+      topics: [
         {
-          note: "Reviewed the W3C HTML spec introductory guide.",
-          url: ""
-        }
-      ],
-      practice: [
+          id: "T1",
+          subject: "Web Development",
+          title: "HTML/CSS Foundations",
+          category: "web",
+          status: "in-progress",
+          deadline: "2027-01-10",
+          lastUpdated: "2027-01-01",
+          summary: "HTML and CSS basics and introduction to front‑end.",
+          keyPoints: [],
+          doubts: [],
+          tasks: [
+            { title: "Write initial HTML structure", done: false },
+            { title: "Add CSS to match structure", done: false }
+          ],
+          tests: [
+            { date: "2027-01-08", task: "Basics quiz", type: "quiz", result: "not started" }
+          ],
+          confidence: 3,
+          nextReview: "2027-01-10",
+          log: [
+            {
+              date: "2027-01-10",
+              minutes: 45,
+              lesson: "HTML markup and semantics",
+              summary: "Created the index.html skeleton and header.",
+              nextAction: "Style CSS and link resources with css"
+            }
+          ]
+        },
         {
-          task: "Create a simple 'Hello World' page.",
-          code: "",
-          result: ""
+          id: "T2",
+          subject: "Productivity & Metrics",
+          title: "Weekly Hours & Deadlines",
+          category: "other",
+          status: "not-started",
+          deadline: "2027-01-01",
+          lastUpdated: "2027-01-01",
+          summary: "Log study sessions, track hours, and upcoming deadlines.",
+          keyPoints: [],
+          doubts: [],
+          tasks: [],
+          tests: [],
+          confidence: 4,
+          nextReview: "2027-01-05",
+          log: [
+            {
+              date: "2027-01-01",
+              minutes: 15,
+              lesson: "Daily planning",
+              summary: "Introduced learning tracker, set goals and created log entry",
+              nextAction: "Add first actual lesson"
+            }
+          ]
         }
-      ],
-      mistakesAndDoubts: [
-        "Confusion about why the DOCTYPE element is required.",
-        "Not knowing about the <title> tag in fundamentals."
-      ],
-      confidence: 3,
-      nextStep: "Practise forms and basic scripts.",
-      reviseOn: "2026-01-09",
-      log: [
-        { date: "2026-01-01", note: "Read the HTML basics guide." },
-        { date: "2026-01-02", note: "Wrote a simple page and opened it in a browser." }
       ]
-    },
-    {
-      id: "sample-2",
-      title: "SAMPLE: GitHub basics",
-      category: "dev",
-      status: "parked",
-      dateStarted: "",
-      lastUpdated: "",
-      summary: "Understand how to clone a repo, commit changes, push, and interact with issues and branches.",
-      keyPoints: [
-        "Clone a remote repository using Git.",
-        "Create and push commits.",
-        "Navigate commit history and open issues."
-      ],
-      research: [
-        {
-          note: "Planned study of repository layout in GitHub UI flow.",
-          url: ""
-        }
-      ],
-      practice: [
-        {
-          task: "Clone a public GitHub project, open an issue, and report a bug.",
-          code: "",
-          result: ""
-        }
-      ],
-      mistakesAndDoubts: [
-        "Seeing unexpected permission messages on first login.",
-        "Difficulty locating the commit log and branches."
-      ],
-      confidence: 3,
-      nextStep: "Clone a sample project and follow the onboarding tutorial.",
-      reviseOn: "",
-      log: [
-        { date: "2026-12-28", note: "Identified gaps for GitHub basics study.", url: "" },
-        { date: "2026-12-31", note: "Marked as parked to revisit after break.", url: "" }
-      ]
-    }
-  ]
-};
-```
-
-Check formatting; ensure no ellipses, no stray characters. Now write README? not yet. Let's do it next. I'll provide summary and ask for next step after user.
-
-Proceed: call write for README maybe next turn. First finish with data.js. Then next turn write other files per reply. Good.
-
-Let's execute.</think><tool_call>
-<function=write>
-<parameter=path>
-data.js
+    };
+})();
